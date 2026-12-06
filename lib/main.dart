@@ -72,6 +72,102 @@ class _UsersPageState extends State<UsersPage> {
     );
   }
 
+  Future<void> _editUser(UserEntry user) async {
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController(text: user.name);
+    final descriptionController = TextEditingController(text: user.description);
+
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Edit User'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: nameController,
+                decoration: const InputDecoration(labelText: 'Nama'),
+                validator: _requiredValidator,
+              ),
+              TextFormField(
+                controller: descriptionController,
+                decoration: const InputDecoration(labelText: 'Deskripsi'),
+                validator: _requiredValidator,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, true);
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldSave == true) {
+      try {
+        await _controller.updateUsers(
+          id: user.id,
+          name: nameController.text,
+          description: descriptionController.text,
+        );
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Gagal mengubah data.')));
+        }
+      }
+    }
+
+    nameController.dispose();
+    descriptionController.dispose();
+  }
+
+  Future<void> _deleteUser(UserEntry user) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus User?'),
+        content: Text('Hapus data "${user.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete != true) return;
+
+    try {
+      await _controller.deleteUsers(id: user.id);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Gagal menghapus data.')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -109,7 +205,11 @@ class _UsersPageState extends State<UsersPage> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 92),
             itemCount: users.length,
             separatorBuilder: (context, index) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => _UserCard(user: users[index]),
+            itemBuilder: (context, index) => _UserCard(
+              user: users[index],
+              onEdit: () => _editUser(users[index]),
+              onDelete: () => _deleteUser(users[index]),
+            ),
           );
         },
       ),
@@ -125,9 +225,15 @@ class _UsersPageState extends State<UsersPage> {
 }
 
 class _UserCard extends StatelessWidget {
-  const _UserCard({required this.user});
+  const _UserCard({
+    required this.user,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final UserEntry user;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +275,20 @@ class _UserCard extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Aksi user',
+              onSelected: (value) {
+                if (value == 'edit') {
+                  onEdit();
+                } else if (value == 'delete') {
+                  onDelete();
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'edit', child: Text('Edit')),
+                PopupMenuItem(value: 'delete', child: Text('Hapus')),
+              ],
             ),
           ],
         ),

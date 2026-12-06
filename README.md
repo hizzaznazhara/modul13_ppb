@@ -45,5 +45,12 @@ select Android.
 - `UsersController.streamUsers()` listens to `users` in Firestore.
 - `UsersController.createUsers()` adds a document with `name`, `description`,
   and `createdAt` fields.
+- `UsersController.updateUsers()` edits a user's name and description.
+- `UsersController.deleteUsers()` deletes a user after confirmation.
 - The plus button opens a validated form. A successful save appears in the
   list from the Firestore stream.
+
+Firestore rules are in `firestore.rules`. Deploy them with
+`firebase deploy --only firestore:rules` after logging in with the Firebase CLI.
+These coursework rules allow public reads, creates, updates, and deletes in the
+`users` collection. Do not use them for real or sensitive data.

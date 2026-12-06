@@ -49,4 +49,21 @@ class UsersController {
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
+
+  /// Updates the name and description of an existing user document.
+  Future<void> updateUsers({
+    required String id,
+    required String name,
+    required String description,
+  }) {
+    return _users.doc(id).update({
+      'name': name.trim(),
+      'description': description.trim(),
+    });
+  }
+
+  /// Deletes a user document by its Firestore document ID.
+  Future<void> deleteUsers({required String id}) {
+    return _users.doc(id).delete();
+  }
 }
